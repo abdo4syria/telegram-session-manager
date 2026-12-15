@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: telegram_sessions_test
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/telegram_sessions_test
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/telegram_sessions_test
+      API_ID: "12345"
+      API_HASH: "0123456789abcdef0123456789abcdef"
+      ENCRYPTION_KEY: "a2tra2tra2tra2tra2tra2tra2tra2tra2tra2a2s="
+      ADMIN_PASSWORD: "admin-pass"
+      SESSION_SECRET: "session-secret"
+      PURCHASE_API_KEY: "purchase-key"
+      COOKIE_SECURE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Format check
+        run: ruff format --check .
+      - name: Tests
+        run: python -m pytest -v
