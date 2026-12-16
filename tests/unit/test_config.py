@@ -30,6 +30,17 @@ def test_get_settings_reads_environment(monkeypatch):
     assert settings.order_ttl_seconds == 900
 
 
+def test_get_settings_reads_stock_size(monkeypatch):
+    _env(monkeypatch, STOCK_SIZE="25")
+    assert get_settings().stock_size == 25
+
+
+def test_get_settings_rejects_invalid_stock_size(monkeypatch):
+    _env(monkeypatch, STOCK_SIZE="0")
+    with pytest.raises(ConfigError):
+        get_settings()
+
+
 def test_get_settings_requires_database_url(monkeypatch):
     _env(monkeypatch, DATABASE_URL="")
     with pytest.raises(ConfigError):

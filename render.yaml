@@ -22,5 +22,7 @@ services:
         sync: false
       - key: PURCHASE_API_KEY
         sync: false
+      - key: STOCK_SIZE
+        sync: false
       - key: COOKIE_SECURE
         value: "true"

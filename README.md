@@ -54,6 +54,7 @@ uvicorn app.main:app --reload --port 8000
 | `ADMIN_PASSWORD` | كلمة مرور لوحة الإدارة |
 | `SESSION_SECRET` | سر توقيع كوكي الجلسة |
 | `PURCHASE_API_KEY` | مفتاح API للمشترين |
+| `STOCK_SIZE` | عدد وحدات المخزون؛ الافتراضي `5` |
 | `COOKIE_SECURE` | `true` عند التشغيل خلف HTTPS |
 
 ## الاختبارات والجودة

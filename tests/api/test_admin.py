@@ -1,3 +1,7 @@
+import io
+import json
+import zipfile
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -5,7 +9,7 @@ from app.main import app
 
 
 @pytest.fixture
-def client(patched_db):
+def client(patched_db, clean_stock):
     with TestClient(app) as test_client:
         yield test_client
 
@@ -69,3 +73,38 @@ def test_admin_upload_zip_creates_units(client, tmp_path, monkeypatch):
     body = response.json()
     assert body["count"] == 1
     assert body["created"][0]["phone"] == "+14788884439"
+
+
+def test_admin_upload_reports_bundle_that_exceeds_stock(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("ADMIN_PASSWORD", "admin-pass")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
+    monkeypatch.setenv("STOCK_SIZE", "1")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    client.post("/login", data={"password": "admin-pass"}, follow_redirects=False)
+
+    from tests.fixtures.session_file import make_session_file
+
+    session_bytes = make_session_file(tmp_path)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for phone in ("+14788884439", "+14788884440"):
+            archive.writestr(f"{phone}.session", session_bytes)
+            archive.writestr(
+                f"{phone}.json",
+                json.dumps({"password": "s3cret", "twoFA": True}),
+            )
+
+    response = client.post(
+        "/admin/accounts/upload",
+        files={"file": ("bundle.zip", buffer.getvalue(), "application/zip")},
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == {
+        "error": "bundle_exceeds_stock",
+        "message": "ZIP contains more accounts than available stock slots",
+        "bundle_count": 2,
+        "available_slots": 1,
+        "stock_size": 1,
+    }

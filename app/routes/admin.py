@@ -79,7 +79,16 @@ async def upload_account(
         used = {row for row in session.execute(select(Account.slot_number)).scalars()}
         free_slots = [n for n in range(1, settings.stock_size + 1) if n not in used]
         if len(prepared) > len(free_slots):
-            raise HTTPException(status_code=409, detail="stock is full")
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": "bundle_exceeds_stock",
+                    "message": "ZIP contains more accounts than available stock slots",
+                    "bundle_count": len(prepared),
+                    "available_slots": len(free_slots),
+                    "stock_size": settings.stock_size,
+                },
+            )
 
         for bundle, string_session in prepared:
             slot = free_slots[0]

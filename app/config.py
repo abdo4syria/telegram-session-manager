@@ -35,6 +35,19 @@ def _required(name: str) -> str:
     return value
 
 
+def _positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ConfigError(f"{name} must be a positive integer") from exc
+    if value < 1:
+        raise ConfigError(f"{name} must be a positive integer")
+    return value
+
+
 def _decode_key(raw: str) -> bytes:
     padded = raw + "=" * (-len(raw) % 4)
     try:
@@ -57,4 +70,5 @@ def get_settings() -> Settings:
         session_secret=_required("SESSION_SECRET").encode("utf-8"),
         purchase_api_key=_required("PURCHASE_API_KEY"),
         cookie_secure=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
+        stock_size=_positive_int("STOCK_SIZE", 5),
     )
