@@ -6,8 +6,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: .5rem; border-bottom: 1px solid #24314f; text-align: right; }
 button, input { padding: .45rem .7rem; border-radius: 8px; border: 1px solid #33415c; background: #1d2a47; color: #e2e8f0; }
 .status { font-weight: 600; }
-#live-codes { list-style: none; padding: 0; }
-#live-codes li { padding: .5rem 0; border-bottom: 1px solid #24314f; }
+.code { font-weight: 700; color: #22c55e; letter-spacing: .08em; }
 .login-page { display: grid; place-items: center; min-height: 100vh; }
 .login-page .card { width: min(360px, 90vw); display: grid; gap: .75rem; }
 .hint { color: #94a3b8; font-size: .85rem; }

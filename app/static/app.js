@@ -1,5 +1,3 @@
-const liveCodes = document.getElementById("live-codes");
-
 function connect() {
   const protocol = window.location.protocol === "https:" ? "wss" : "ws";
   const socket = new WebSocket(`${protocol}://${window.location.host}/ws`);
@@ -9,9 +7,10 @@ function connect() {
   socket.onmessage = (event) => {
     const payload = JSON.parse(event.data);
     if (payload.type === "code") {
-      const item = document.createElement("li");
-      item.textContent = `وحدة #${payload.slot} — الكود: ${payload.code}`;
-      liveCodes.prepend(item);
+      const row = document.querySelector(`tr[data-order="${payload.order_id}"]`);
+      if (row) {
+        row.querySelector(".code").textContent = payload.code;
+      }
     }
     if (payload.type === "order") {
       const row = document.querySelector(`tr[data-order="${payload.order_id}"]`);
