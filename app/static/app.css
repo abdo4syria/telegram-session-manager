@@ -1,0 +1,12 @@
+:root { color-scheme: dark; }
+body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: #111c33; }
+.card { margin: 1rem; padding: 1rem 1.25rem; background: #16213c; border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem; border-bottom: 1px solid #24314f; text-align: right; }
+button, input { padding: .45rem .7rem; border-radius: 8px; border: 1px solid #33415c; background: #1d2a47; color: #e2e8f0; }
+.status { font-weight: 600; }
+.code { font-weight: 700; color: #22c55e; letter-spacing: .08em; }
+.login-page { display: grid; place-items: center; min-height: 100vh; }
+.login-page .card { width: min(360px, 90vw); display: grid; gap: .75rem; }
+.hint { color: #94a3b8; font-size: .85rem; }

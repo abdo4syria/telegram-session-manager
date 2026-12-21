@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.session
+*.db
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+app.egg-info/
+get-pip.py
