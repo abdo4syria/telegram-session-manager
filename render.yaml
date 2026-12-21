@@ -8,6 +8,9 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      # ⚠️ سرّ حساس: لا تضع كلمة المرور الفعلية في هذا الملف.
+      # ضعه يدوياً في لوحة تحكم Render > Environment Variables.
+      # value example: postgresql+psycopg://neondb_owner:<password>@ep-odd-darkness-beat3bbh-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
       - key: DATABASE_URL
         sync: false
       - key: API_ID
