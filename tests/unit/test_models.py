@@ -2,12 +2,7 @@ from app.models import Account, AccountStatus, Base, Order, OrderStatus
 
 
 def test_metadata_contains_expected_tables():
-    assert set(Base.metadata.tables) == {
-        "tsm_accounts",
-        "tsm_products",
-        "tsm_orders",
-        "tsm_audit_logs",
-    }
+    assert set(Base.metadata.tables) == {"accounts", "products", "orders", "audit_logs"}
 
 
 def test_account_column_defaults():

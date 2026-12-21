@@ -42,7 +42,7 @@ class OrderStatus(str, enum.Enum):
 
 
 class Account(Base):
-    __tablename__ = "tsm_accounts"
+    __tablename__ = "accounts"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     slot_number: Mapped[int] = mapped_column(Integer, unique=True, index=True)
@@ -52,7 +52,7 @@ class Account(Base):
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
     session_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
     status: Mapped[AccountStatus] = mapped_column(
-        Enum(AccountStatus, name="tsm_account_status"), default=AccountStatus.AVAILABLE, index=True
+        Enum(AccountStatus, name="account_status"), default=AccountStatus.AVAILABLE, index=True
     )
     reserved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     monitoring_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -74,7 +74,7 @@ class Account(Base):
 
 
 class Product(Base):
-    __tablename__ = "tsm_products"
+    __tablename__ = "products"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(120))
@@ -83,14 +83,14 @@ class Product(Base):
 
 
 class Order(Base):
-    __tablename__ = "tsm_orders"
+    __tablename__ = "orders"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tsm_accounts.id"), index=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"), index=True)
     assigned_slot: Mapped[int] = mapped_column(Integer)
     order_token_hash: Mapped[bytes] = mapped_column(LargeBinary)
     status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, name="tsm_order_status"), default=OrderStatus.WAITING, index=True
+        Enum(OrderStatus, name="order_status"), default=OrderStatus.WAITING, index=True
     )
     code_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -105,11 +105,11 @@ class Order(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (Index("ix_tsm_orders_status_expires_at", "status", "expires_at"),)
+    __table_args__ = (Index("ix_orders_status_expires_at", "status", "expires_at"),)
 
 
 class AuditLog(Base):
-    __tablename__ = "tsm_audit_logs"
+    __tablename__ = "audit_logs"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     actor: Mapped[str] = mapped_column(String(120))
