@@ -122,16 +122,19 @@ def store_code_for_account(
         .limit(1)
     )
     order = session.execute(stmt).scalar_one_or_none()
-    if order is None:
-        return None
-    order.code = code
-    order.code_received_at = now
-    order.code_expires_at = now + timedelta(seconds=ttl_seconds)
-    order.status = OrderStatus.CODE_READY
+
     account = session.get(Account, account_id)
     if account is not None:
         account.last_code = code
         account.last_code_received_at = now
+
+    if order is None:
+        return None
+
+    order.code = code
+    order.code_received_at = now
+    order.code_expires_at = now + timedelta(seconds=ttl_seconds)
+    order.status = OrderStatus.CODE_READY
     session.flush()
     return order
 
