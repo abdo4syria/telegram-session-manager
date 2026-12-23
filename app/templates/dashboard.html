@@ -60,10 +60,6 @@
           <button data-action="check" data-id="{{ account.id }}">فحص</button>
           <a href="/admin/accounts/{{ account.id }}/session">تنزيل</a>
           <button data-action="release" data-id="{{ account.id }}">تحرير</button>
-          <form method="post" action="/admin/accounts/{{ account.id }}/code" style="display:inline; margin-top:.25rem">
-            <input type="text" name="code" placeholder="كود" maxlength="32" style="width:70px" />
-            <button type="submit">ضبط</button>
-          </form>
         </td>
       </tr>
     {% endfor %}
