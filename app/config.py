@@ -14,7 +14,6 @@ class Settings:
     database_url: str
     api_id: int
     api_hash: str
-    encryption_key: bytes | None = None
     admin_password: str
     session_secret: bytes
     purchase_api_key: str
@@ -52,7 +51,6 @@ def get_settings() -> Settings:
         database_url=_required("DATABASE_URL"),
         api_id=int(_required("API_ID")),
         api_hash=_required("API_HASH"),
-        encryption_key=None,
         admin_password=_required("ADMIN_PASSWORD"),
         session_secret=_required("SESSION_SECRET").encode("utf-8"),
         purchase_api_key=_required("PURCHASE_API_KEY"),

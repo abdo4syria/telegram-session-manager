@@ -113,7 +113,6 @@ def store_code_for_account(
     account_id: uuid.UUID,
     code: str,
     now: datetime,
-    key: bytes,
     ttl_seconds: int,
 ) -> Order | None:
     stmt = (

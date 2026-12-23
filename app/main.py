@@ -41,7 +41,6 @@ async def handle_system_event(
                 account_id,
                 value,
                 now,
-                settings.encryption_key,
                 settings.code_ttl_seconds,
             )
             if order is not None:
