@@ -50,14 +50,14 @@ class Account(Base):
     telegram_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     username: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    session_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+    session_string: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[AccountStatus] = mapped_column(
         Enum(AccountStatus, name="account_status"), default=AccountStatus.AVAILABLE, index=True
     )
     reserved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     monitoring_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
-    twofa_password_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    twofa_pending_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    twofa_password: Mapped[str | None] = mapped_column(String, nullable=True)
+    twofa_pending: Mapped[str | None] = mapped_column(String, nullable=True)
     twofa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     twofa_removed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -67,6 +67,10 @@ class Account(Base):
     metadata_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    last_code_received_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -92,7 +96,7 @@ class Order(Base):
     status: Mapped[OrderStatus] = mapped_column(
         Enum(OrderStatus, name="order_status"), default=OrderStatus.WAITING, index=True
     )
-    code_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    code: Mapped[str | None] = mapped_column(String, nullable=True)
     code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     code_received_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

@@ -1,8 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="card">
-  <h2>المنتج</h2>
-  <p>المخزون: {{ stock_size }} وحدات — المتاح الآن: {{ accounts | selectattr("status.value", "equalto", "available") | list | length }}</p>
+  <h2>المنتجات</h2>
+  <form method="post" action="/admin/products" class="inline-form">
+    <input type="text" name="name" placeholder="اسم المنتج" required />
+    <input type="number" name="stock_size" placeholder="حجم المخزون" value="5" min="1" />
+    <button type="submit">إضافة منتج</button>
+  </form>
+  <table id="products">
+    <thead>
+      <tr><th>الاسم</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr>
+    </thead>
+    <tbody>
+    {% for product in products %}
+      <tr data-product="{{ product.id }}">
+        <td>{{ product.name }}</td>
+        <td>{{ product.stock_size }}</td>
+        <td class="status">{{ "فعال" if product.active else "متوقف" }}</td>
+        <td>
+          <form method="post" action="/admin/products/{{ product.id }}/toggle" style="display:inline">
+            <button type="submit">{{ "إيقاف" if product.active else "تفعيل" }}</button>
+          </form>
+          <form method="post" action="/admin/products/{{ product.id }}" style="display:inline" onsubmit="return confirm('هل أنت متأكد؟')">
+            <input type="hidden" name="_method" value="DELETE" />
+            <button type="submit" class="danger">حذف</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </section>
 
 <section class="card">
@@ -19,7 +46,7 @@
   <h2>الوحدات</h2>
   <table id="units">
     <thead>
-      <tr><th>الرقم</th><th>الحالة</th><th>الهاتف</th><th>آخر فحص</th><th>إجراءات</th></tr>
+      <tr><th>الرقم</th><th>الحالة</th><th>الهاتف</th><th>آخر كود</th><th>آخر فحص</th><th>إجراءات</th></tr>
     </thead>
     <tbody>
     {% for account in accounts %}
@@ -27,6 +54,7 @@
         <td>#{{ account.slot_number }}</td>
         <td class="status">{{ account.status.value }}</td>
         <td>{{ account.phone or "-" }}</td>
+        <td>{{ codes.get(account.id, {}).get("code") or "-" }}</td>
         <td>{{ account.last_checked_at or "-" }}</td>
         <td>
           <button data-action="check" data-id="{{ account.id }}">فحص</button>

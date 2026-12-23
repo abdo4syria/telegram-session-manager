@@ -11,9 +11,9 @@ from sqlalchemy import select
 
 from app.bundle import InvalidBundle, parse_bundle
 from app.config import get_settings
-from app.crypto import decrypt_bytes, encrypt_bytes
+
 from app.db import session_scope
-from app.models import Account, AccountStatus, Order
+from app.models import Account, AccountStatus, Order, Product
 from app.repository import record_audit, release_account
 from app.security import is_admin
 from app.session_tools import InvalidSessionFile, session_file_to_string
@@ -42,9 +42,20 @@ def dashboard(request: Request):
         orders = list(
             session.execute(select(Order).order_by(Order.created_at.desc()).limit(50)).scalars()
         )
+        products = list(
+            session.execute(select(Product).order_by(Product.name)).scalars()
+        )
+
+        codes = {
+            account.id: {"code": account.last_code, "expired": False}
+            for account in accounts
+        }
+
         context = {
             "accounts": accounts,
             "orders": orders,
+            "products": products,
+            "codes": codes,
             "stock_size": get_settings().stock_size,
         }
     response = templates.TemplateResponse(request=request, name="dashboard.html", context=context)
@@ -98,12 +109,8 @@ async def upload_account(
                 slot_number=slot,
                 label=label or bundle.phone,
                 phone=bundle.phone,
-                session_encrypted=encrypt_bytes(
-                    settings.encryption_key, string_session.encode("utf-8")
-                ),
-                twofa_password_encrypted=encrypt_bytes(
-                    settings.encryption_key, bundle.twofa_password.encode("utf-8")
-                ),
+                session_string=string_session,
+                twofa_password=bundle.twofa_password or None,
                 twofa_enabled=bundle.twofa_enabled,
                 metadata_json=json.dumps(bundle.metadata, ensure_ascii=False),
                 status=AccountStatus.AVAILABLE,
@@ -119,19 +126,15 @@ async def upload_account(
 @router.post("/accounts/{account_id}/check")
 async def check_account(account_id: uuid.UUID, request: Request):
     _require_admin(request)
-    settings = get_settings()
     with session_scope() as session:
         account = session.get(Account, account_id)
         if account is None:
             raise HTTPException(status_code=404, detail="account not found")
-        string_session = decrypt_bytes(settings.encryption_key, account.session_encrypted).decode(
-            "utf-8"
-        )
         manager = getattr(request.app.state, "session_manager", None)
         if manager is None:
             raise HTTPException(status_code=503, detail="telethon manager not started")
         try:
-            info = await manager.check_account(account.id, string_session)
+            info = await manager.check_account(account.id, account.session_string)
         except Exception as exc:
             account.status = AccountStatus.INVALID
             account.last_error = type(exc).__name__
@@ -161,14 +164,11 @@ def set_monitoring(account_id: uuid.UUID, request: Request, enabled: bool = Form
 @router.get("/accounts/{account_id}/session")
 def download_session(account_id: uuid.UUID, request: Request):
     _require_admin(request)
-    settings = get_settings()
     with session_scope() as session:
         account = session.get(Account, account_id)
         if account is None:
             raise HTTPException(status_code=404, detail="account not found")
-        string_session = decrypt_bytes(settings.encryption_key, account.session_encrypted).decode(
-            "utf-8"
-        )
+        string_session = account.session_string
         record_audit(session, "admin", "account.session.downloaded", account_id=account.id)
     return PlainTextResponse(
         string_session,
@@ -224,3 +224,67 @@ def list_orders(request: Request):
                 for order in orders
             ]
         }
+
+
+@router.get("/products")
+def list_products(request: Request):
+    _require_admin(request)
+    with session_scope() as session:
+        products = list(
+            session.execute(select(Product).order_by(Product.name)).scalars()
+        )
+        return {
+            "products": [
+                {
+                    "id": str(product.id),
+                    "name": product.name,
+                    "stock_size": product.stock_size,
+                    "active": product.active,
+                }
+                for product in products
+            ]
+        }
+
+
+@router.post("/products")
+def create_product(request: Request, name: str = Form(...), stock_size: int = Form(default=5)):
+    _require_admin(request)
+    with session_scope() as session:
+        product = Product(
+            name=name,
+            stock_size=stock_size,
+            active=True,
+        )
+        session.add(product)
+        session.flush()
+        record_audit(session, "admin", "product.created", details=name)
+        return {
+            "id": str(product.id),
+            "name": product.name,
+            "stock_size": product.stock_size,
+            "active": product.active,
+        }
+
+
+@router.post("/products/{product_id}/toggle")
+def toggle_product(product_id: uuid.UUID, request: Request):
+    _require_admin(request)
+    with session_scope() as session:
+        product = session.get(Product, product_id)
+        if product is None:
+            raise HTTPException(status_code=404, detail="product not found")
+        product.active = not product.active
+        record_audit(session, "admin", "product.toggled", details=product.name)
+        return {"id": str(product.id), "active": product.active}
+
+
+@router.delete("/products/{product_id}", status_code=204)
+def delete_product(product_id: uuid.UUID, request: Request):
+    _require_admin(request)
+    with session_scope() as session:
+        product = session.get(Product, product_id)
+        if product is None:
+            raise HTTPException(status_code=404, detail="product not found")
+        record_audit(session, "admin", "product.deleted", details=product.name)
+        session.delete(product)
+    return None

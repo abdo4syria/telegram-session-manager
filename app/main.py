@@ -11,7 +11,6 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.crypto import decrypt_bytes
 from app.db import init_db, session_scope
 from app.models import Account, AccountStatus
 from app.realtime import RealtimeHub
@@ -82,13 +81,12 @@ async def _connect_stored_accounts(manager: SessionManager) -> None:
             ).scalars()
         )
         payload = [
-            (account.id, account.slot_number, account.session_encrypted) for account in accounts
+            (account.id, account.slot_number, account.session_string) for account in accounts
         ]
 
-    for account_id, slot_number, encrypted in payload:
+    for account_id, slot_number, session_string in payload:
         try:
-            string_session = decrypt_bytes(settings.encryption_key, encrypted).decode("utf-8")
-            await manager.start_account(account_id, slot_number, string_session)
+            await manager.start_account(account_id, slot_number, session_string)
         except Exception:
             logger.exception("فشل الاتصال بحساب مخزّن، الفتحة %s", slot_number)
             with session_scope() as session:

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
-from app.crypto import decrypt_bytes, hash_token
+from app.crypto import hash_token
 from app.db import session_scope
 from app.models import Account, AccountStatus, Order, OrderStatus
 from app.repository import (
@@ -108,7 +108,7 @@ def read_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -> 
             and expires_at <= now
         ):
             account = session.get(Account, order.account_id)
-            if order.code_encrypted is not None:
+            if order.code is not None:
                 # The code arrived before the TTL, so the order is fulfilled.
                 order.status = OrderStatus.COMPLETED
                 order.completed_at = now
@@ -123,10 +123,10 @@ def read_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -> 
 
         code = None
         code_expires_at = as_utc(order.code_expires_at)
-        if order.code_encrypted is not None and code_expires_at and code_expires_at > now:
-            code = decrypt_bytes(settings.encryption_key, order.code_encrypted).decode("utf-8")
-        elif order.code_encrypted is not None:
-            order.code_encrypted = None
+        if order.code is not None and code_expires_at and code_expires_at > now:
+            code = order.code
+        elif order.code is not None:
+            order.code = None
             order.code_expires_at = None
 
         return _serialize(order, code)
@@ -143,7 +143,7 @@ def cancel_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -
         if order.status in (OrderStatus.WAITING, OrderStatus.CODE_READY):
             order.status = OrderStatus.CANCELLED
             order.completed_at = now
-            order.code_encrypted = None
+            order.code = None
             order.code_expires_at = None
             account = session.get(Account, order.account_id)
             if account is not None:
