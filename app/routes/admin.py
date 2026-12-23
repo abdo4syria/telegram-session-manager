@@ -144,8 +144,10 @@ async def check_account(account_id: uuid.UUID, request: Request):
         account.phone = info["phone"]
         account.username = info["username"]
         account.status = AccountStatus.AVAILABLE
+        account.monitoring_enabled = True
         account.last_error = None
         account.last_checked_at = datetime.now(UTC)
+        record_audit(session, "admin", "account.check.monitor.enabled", account_id=account.id)
         return info
 
 
