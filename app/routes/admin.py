@@ -151,6 +151,19 @@ async def check_account(account_id: uuid.UUID, request: Request):
         return info
 
 
+@router.post("/accounts/{account_id}/code")
+def set_account_code(account_id: uuid.UUID, request: Request, code: str = Form(...)):
+    _require_admin(request)
+    with session_scope() as session:
+        account = session.get(Account, account_id)
+        if account is None:
+            raise HTTPException(status_code=404, detail="account not found")
+        account.last_code = code
+        account.last_code_received_at = datetime.now(UTC)
+        record_audit(session, "admin", "account.code.manually.set", account_id=account.id, details=code)
+        return {"slot_number": account.slot_number, "last_code": account.last_code}
+
+
 @router.post("/accounts/{account_id}/monitor")
 def set_monitoring(account_id: uuid.UUID, request: Request, enabled: bool = Form(default=True)):
     _require_admin(request)
