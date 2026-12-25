@@ -13,7 +13,7 @@ from app.bundle import InvalidBundle, parse_bundle
 from app.config import get_settings
 
 from app.db import session_scope
-from app.models import Account, AccountStatus, Order, Product
+from app.models import Account, AccountStatus, Order, Product, User
 from app.repository import record_audit, release_account, remove_twofa
 from app.security import is_admin
 from app.session_tools import InvalidSessionFile, session_file_to_string
@@ -113,6 +113,7 @@ async def upload_account(
                 twofa_password=bundle.twofa_password or None,
                 twofa_pending=None,
                 twofa_enabled=bundle.twofa_enabled,
+                monitoring_enabled=False,
                 metadata_json=json.dumps(bundle.metadata, ensure_ascii=False),
                 status=AccountStatus.AVAILABLE,
             )
@@ -260,6 +261,58 @@ def list_products(request: Request):
                 }
                 for product in products
             ]
+        }
+
+
+@router.get("/users")
+def list_users(request: Request):
+    _require_admin(request)
+    with session_scope() as session:
+        users = list(
+            session.execute(select(User).order_by(User.created_at.desc())).scalars()
+        )
+        return {
+            "users": [
+                {
+                    "id": str(user.id),
+                    "name": user.name,
+                    "balance": user.balance,
+                    "created_at": user.created_at.isoformat() if user.created_at else None,
+                }
+                for user in users
+            ]
+        }
+
+
+@router.post("/users")
+def create_user(request: Request, name: str = Form(...), balance: int = Form(default=0)):
+    _require_admin(request)
+    with session_scope() as session:
+        user = User(id=uuid.uuid4(), name=name, balance=balance)
+        session.add(user)
+        session.flush()
+        record_audit(session, "admin", "user.created", details=name)
+        return {
+            "id": str(user.id),
+            "name": user.name,
+            "balance": user.balance,
+        }
+
+
+@router.post("/users/{user_id}/topup")
+def topup_user(user_id: uuid.UUID, request: Request, amount: int = Form(...)):
+    _require_admin(request)
+    with session_scope() as session:
+        user = session.get(User, user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+        user.balance += amount
+        session.flush()
+        record_audit(session, "admin", "user.topup", account_id=user_id, details=str(amount))
+        return {
+            "id": str(user.id),
+            "name": user.name,
+            "balance": user.balance,
         }
 
 
