@@ -46,7 +46,7 @@
   <h2>الوحدات</h2>
   <table id="units">
     <thead>
-      <tr><th>الرقم</th><th>الحالة</th><th>الهاتف</th><th>آخر كود</th><th>آخر فحص</th><th>إجراءات</th></tr>
+      <tr><th>الرقم</th><th>الحالة</th><th>الهاتف</th><th>آخر كود</th><th>كلمة سر التحقق</th><th>آخر فحص</th><th>إجراءات</th></tr>
     </thead>
     <tbody>
     {% for account in accounts %}
@@ -54,7 +54,8 @@
         <td>#{{ account.slot_number }}</td>
         <td class="status">{{ account.status.value }}</td>
         <td>{{ account.phone or "-" }}</td>
-        <td class="code">{{ codes.get(account.id, {}).get("code") or "-" }}<br><small>{{ codes.get(account.id, {}).get("twofa") or "-" }}</small></td>
+        <td class="code">{{ codes.get(account.id, {}).get("code") or "-" }}</td>
+        <td class="twofa">{{ codes.get(account.id, {}).get("twofa") or "-" }}</td>
         <td>{{ account.last_checked_at or "-" }}</td>
         <td>
           <button data-action="check" data-id="{{ account.id }}">فحص</button>
