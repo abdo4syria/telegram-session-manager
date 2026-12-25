@@ -67,6 +67,7 @@ def create_new_order(
                 status_code=409,
                 detail={"error": "no_available_account", "retry_after": 30},
             )
+        account.monitoring_enabled = True
         token = secrets.token_urlsafe(32)
         order = create_order(
             session,
@@ -109,17 +110,18 @@ def read_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -> 
         ):
             account = session.get(Account, order.account_id)
             if order.code is not None:
-                # The code arrived before the TTL, so the order is fulfilled.
                 order.status = OrderStatus.COMPLETED
                 order.completed_at = now
                 if account is not None:
                     mark_account_sold(session, account, now)
+                    account.monitoring_enabled = False
             else:
                 order.status = OrderStatus.EXPIRED
                 if account is not None:
                     restore_twofa(session, account, order.id)
                     if account.status == AccountStatus.RESERVED:
                         release_account(session, account)
+                    account.monitoring_enabled = False
 
         code = None
         code_expires_at = as_utc(order.code_expires_at)
@@ -149,6 +151,7 @@ def cancel_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -
             if account is not None:
                 restore_twofa(session, account, order.id)
                 release_account(session, account)
+                account.monitoring_enabled = False
             record_audit(
                 session, "api", "order.cancelled", account_id=order.account_id, order_id=order.id
             )
