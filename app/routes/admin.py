@@ -14,7 +14,7 @@ from app.config import get_settings
 
 from app.db import session_scope
 from app.models import Account, AccountStatus, Order, Product
-from app.repository import record_audit, release_account
+from app.repository import record_audit, release_account, remove_twofa
 from app.security import is_admin
 from app.session_tools import InvalidSessionFile, session_file_to_string
 
@@ -47,7 +47,7 @@ def dashboard(request: Request):
         )
 
         codes = {
-            account.id: {"code": account.last_code, "expired": False}
+            account.id: {"code": account.last_code, "expired": False, "twofa": account.twofa_password}
             for account in accounts
         }
 
@@ -111,6 +111,7 @@ async def upload_account(
                 phone=bundle.phone,
                 session_string=string_session,
                 twofa_password=bundle.twofa_password or None,
+                twofa_pending=None,
                 twofa_enabled=bundle.twofa_enabled,
                 metadata_json=json.dumps(bundle.metadata, ensure_ascii=False),
                 status=AccountStatus.AVAILABLE,
@@ -204,6 +205,18 @@ def release_reserved_account(account_id: uuid.UUID, request: Request):
         release_account(session, account)
         record_audit(session, "admin", "account.released", account_id=account.id)
         return {"slot_number": account.slot_number, "status": account.status.value}
+
+
+@router.post("/accounts/{account_id}/remove-twofa")
+def remove_twofa_account(account_id: uuid.UUID, request: Request):
+    _require_admin(request)
+    with session_scope() as session:
+        account = session.get(Account, account_id)
+        if account is None:
+            raise HTTPException(status_code=404, detail="account not found")
+        remove_twofa(session, account)
+        record_audit(session, "admin", "account.twofa.removed", account_id=account.id)
+        return {"slot_number": account.slot_number, "twofa_enabled": False}
 
 
 @router.get("/orders")

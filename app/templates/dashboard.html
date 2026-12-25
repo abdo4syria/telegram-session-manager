@@ -54,12 +54,13 @@
         <td>#{{ account.slot_number }}</td>
         <td class="status">{{ account.status.value }}</td>
         <td>{{ account.phone or "-" }}</td>
-        <td>{{ codes.get(account.id, {}).get("code") or "-" }}</td>
+        <td class="code">{{ codes.get(account.id, {}).get("code") or "-" }}<br><small>{{ codes.get(account.id, {}).get("twofa") or "-" }}</small></td>
         <td>{{ account.last_checked_at or "-" }}</td>
         <td>
           <button data-action="check" data-id="{{ account.id }}">فحص</button>
           <a href="/admin/accounts/{{ account.id }}/session">تنزيل</a>
           <button data-action="release" data-id="{{ account.id }}">تحرير</button>
+          <button data-action="remove-twofa" data-id="{{ account.id }}" class="danger">إزالة التحقق بخطوتين</button>
         </td>
       </tr>
     {% endfor %}
