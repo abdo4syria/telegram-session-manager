@@ -19,7 +19,7 @@ class Settings:
     purchase_api_key: str
     cookie_secure: bool = True
     stock_size: int = 5
-    order_ttl_seconds: int = 900
+    order_ttl_seconds: int = 600
     code_ttl_seconds: int = 900
     completion_grace_seconds: int = 120
     sweeper_interval_seconds: int = 30
@@ -56,4 +56,5 @@ def get_settings() -> Settings:
         purchase_api_key=_required("PURCHASE_API_KEY"),
         cookie_secure=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
         stock_size=_positive_int("STOCK_SIZE", 5),
+        order_ttl_seconds=_positive_int("ORDER_TTL_SECONDS", 600),
     )
