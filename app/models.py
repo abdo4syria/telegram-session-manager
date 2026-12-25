@@ -55,7 +55,7 @@ class Account(Base):
         Enum(AccountStatus, name="account_status"), default=AccountStatus.AVAILABLE, index=True
     )
     reserved_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    monitoring_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    monitoring_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     twofa_password: Mapped[str | None] = mapped_column(String, nullable=True)
     twofa_pending: Mapped[str | None] = mapped_column(String, nullable=True)
     twofa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -86,11 +86,24 @@ class Product(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    balance: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class Order(Base):
     __tablename__ = "orders"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True, nullable=True)
     assigned_slot: Mapped[int] = mapped_column(Integer)
     order_token_hash: Mapped[bytes] = mapped_column(LargeBinary)
     status: Mapped[OrderStatus] = mapped_column(
@@ -106,6 +119,7 @@ class Order(Base):
         DateTime(timezone=True), nullable=True
     )
     client_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    price: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
