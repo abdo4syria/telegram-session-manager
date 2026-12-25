@@ -159,6 +159,10 @@ def expire_stale_orders(session: Session, now: datetime) -> int:
             if account.status == AccountStatus.RESERVED:
                 release_account(session, account)
             account.monitoring_enabled = False
+        if order.user_id is not None and order.price > 0:
+            user = session.get(User, order.user_id)
+            if user is not None:
+                refund_balance(session, user, order.price)
     session.flush()
     return len(orders)
 
@@ -184,3 +188,8 @@ def deduct_balance(session: Session, user: User, amount: int) -> bool:
     user.balance -= amount
     session.flush()
     return True
+
+
+def refund_balance(session: Session, user: User, amount: int) -> None:
+    user.balance += amount
+    session.flush()
