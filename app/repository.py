@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.crypto import tokens_match
-from app.models import Account, AccountStatus, AuditLog, Order, OrderStatus
+from app.models import Account, AccountStatus, AuditLog, Order, OrderStatus, User
 
 ACTIVE_ORDER_STATUSES = (OrderStatus.WAITING, OrderStatus.CODE_READY)
 
@@ -81,8 +81,8 @@ def remove_twofa(session: Session, account: Account) -> None:
     session.flush()
 
 
-def create_order(session: Session, account: Account, now: datetime, token_hash: bytes, client_ref: str | None) -> Order:
-    order = Order(id=uuid.uuid4(), account_id=account.id, assigned_slot=account.slot_number, order_token_hash=token_hash, status=OrderStatus.WAITING, client_ref=client_ref, created_at=now, expires_at=now + timedelta(seconds=get_settings().order_ttl_seconds))
+def create_order(session: Session, account: Account, now: datetime, token_hash: bytes, client_ref: str | None, user_id: uuid.UUID | None = None, price: int = 0) -> Order:
+    order = Order(id=uuid.uuid4(), account_id=account.id, user_id=user_id, assigned_slot=account.slot_number, order_token_hash=token_hash, status=OrderStatus.WAITING, client_ref=client_ref, price=price, created_at=now, expires_at=now + timedelta(seconds=get_settings().order_ttl_seconds))
     session.add(order)
     session.flush()
     return order
@@ -120,6 +120,10 @@ def complete_active_order_for_account(session: Session, account_id: uuid.UUID, n
     if account is not None:
         mark_account_sold(session, account, now)
         account.monitoring_enabled = False
+    if order.user_id is not None and order.price > 0:
+        user = session.get(User, order.user_id)
+        if user is not None:
+            deduct_balance(session, user, order.price)
     session.flush()
     return order
 
@@ -144,6 +148,10 @@ def expire_stale_orders(session: Session, now: datetime) -> int:
             if account is not None:
                 mark_account_sold(session, account, now)
                 account.monitoring_enabled = False
+            if order.user_id is not None and order.price > 0:
+                user = session.get(User, order.user_id)
+                if user is not None:
+                    deduct_balance(session, user, order.price)
             continue
         order.status = OrderStatus.EXPIRED
         if account is not None:
@@ -168,3 +176,11 @@ def purge_expired_codes(session: Session, now: datetime) -> int:
 def record_audit(session: Session, actor: str, action: str, account_id: uuid.UUID | None = None, order_id: uuid.UUID | None = None, details: str | None = None) -> None:
     session.add(AuditLog(id=uuid.uuid4(), actor=actor, action=action, account_id=account_id, order_id=order_id, details=details))
     session.flush()
+
+
+def deduct_balance(session: Session, user: User, amount: int) -> bool:
+    if user.balance < amount:
+        return False
+    user.balance -= amount
+    session.flush()
+    return True
