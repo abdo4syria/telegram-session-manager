@@ -7,9 +7,16 @@ function connect() {
   socket.onmessage = (event) => {
     const payload = JSON.parse(event.data);
     if (payload.type === "code") {
-      const row = document.querySelector(`tr[data-order="${payload.order_id}"]`);
-      if (row) {
-        row.querySelector(".code").textContent = payload.code;
+      const orderRow = document.querySelector(`tr[data-order="${payload.order_id}"]`);
+      if (orderRow) {
+        orderRow.querySelector(".code").textContent = payload.code;
+        if (payload.twofa) {
+          orderRow.querySelector(".twofa").textContent = payload.twofa;
+        }
+      }
+      const accountRow = document.querySelector(`tr[data-slot="${payload.slot}"]`);
+      if (accountRow) {
+        accountRow.querySelector(".code").textContent = payload.code;
       }
     }
     if (payload.type === "order") {
@@ -36,6 +43,11 @@ document.querySelectorAll("button[data-action]").forEach((button) => {
     }
     if (action === "release") {
       await fetch(`/admin/accounts/${id}/release`, { method: "POST" });
+      window.location.reload();
+    }
+    if (action === "remove-twofa") {
+      if (!confirm("هل أنت متأكد من إزالة كلمة سر التحقق بخطوتين لهذا الحساب؟")) return;
+      await fetch(`/admin/accounts/${id}/remove-twofa`, { method: "POST" });
       window.location.reload();
     }
   });

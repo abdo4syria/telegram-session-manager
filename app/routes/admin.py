@@ -232,6 +232,8 @@ def list_orders(request: Request):
                     "order_id": str(order.id),
                     "assigned_slot": order.assigned_slot,
                     "status": order.status.value,
+                    "code": order.code,
+                    "twofa_password": order.twofa_password,
                     "created_at": order.created_at.isoformat() if order.created_at else None,
                     "expires_at": order.expires_at.isoformat(),
                     "completed_at": order.completed_at.isoformat() if order.completed_at else None,

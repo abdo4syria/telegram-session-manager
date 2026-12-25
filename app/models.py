@@ -97,6 +97,7 @@ class Order(Base):
         Enum(OrderStatus, name="order_status"), default=OrderStatus.WAITING, index=True
     )
     code: Mapped[str | None] = mapped_column(String, nullable=True)
+    twofa_password: Mapped[str | None] = mapped_column(String, nullable=True)
     code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     code_received_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

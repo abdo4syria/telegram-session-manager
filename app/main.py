@@ -50,6 +50,7 @@ async def handle_system_event(
                         "order_id": str(order.id),
                         "slot": slot_number,
                         "code": value,
+                        "twofa": order.twofa_password,
                         "expires_at": order.code_expires_at.isoformat(),
                     }
                 )

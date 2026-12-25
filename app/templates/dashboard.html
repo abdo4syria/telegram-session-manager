@@ -72,7 +72,7 @@
   <h2>آخر الطلبات</h2>
   <table id="orders">
     <thead>
-      <tr><th>الطلب</th><th>الوحدة</th><th>الحالة</th><th>الكود</th><th>ينتهي</th></tr>
+      <tr><th>الطلب</th><th>الوحدة</th><th>الحالة</th><th>الكود</th><th>كلمة سر التحقق</th><th>ينتهي</th></tr>
     </thead>
     <tbody>
     {% for order in orders %}
@@ -81,6 +81,7 @@
         <td>#{{ order.assigned_slot }}</td>
         <td class="status">{{ order.status.value }}</td>
         <td class="code">-</td>
+        <td class="twofa">-</td>
         <td>{{ order.expires_at }}</td>
       </tr>
     {% endfor %}

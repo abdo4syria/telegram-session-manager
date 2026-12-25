@@ -86,6 +86,16 @@ def release_account(session: Session, account: Account) -> None:
     account.reserved_until = None
 
 
+def remove_twofa(session: Session, account: Account) -> None:
+    """Remove the 2FA password from the account permanently."""
+    account.twofa_password = None
+    account.twofa_pending = None
+    account.twofa_enabled = False
+    account.twofa_removed_at = datetime.now(UTC)
+    account.twofa_removed_for_order = None
+    session.flush()
+
+
 def create_order(
     session: Session,
     account: Account,
@@ -132,6 +142,7 @@ def store_code_for_account(
         return None
 
     order.code = code
+    order.twofa_password = account.twofa_password or account.twofa_pending
     order.code_received_at = now
     order.code_expires_at = now + timedelta(seconds=ttl_seconds)
     order.status = OrderStatus.CODE_READY
