@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app.config import get_settings
 from app.crypto import hash_token
 from app.db import session_scope
-from app.models import Account, AccountStatus, Order, OrderStatus
+from app.models import Account, AccountStatus, Order, OrderStatus, User
 from app.repository import (
     allocate_account,
     as_utc,
@@ -29,6 +29,8 @@ router = APIRouter(prefix="/api/v1", tags=["orders"])
 
 class OrderCreate(BaseModel):
     client_ref: str | None = Field(default=None, max_length=120)
+    user_id: str | None = Field(default=None, max_length=120)
+    price: int = Field(default=0, ge=0)
 
 
 def _now() -> datetime:
@@ -67,6 +69,12 @@ def create_new_order(
                 status_code=409,
                 detail={"error": "no_available_account", "retry_after": 30},
             )
+        user_id = None
+        if payload and payload.user_id:
+            try:
+                user_id = uuid.UUID(payload.user_id)
+            except ValueError:
+                user_id = None
         account.monitoring_enabled = True
         token = secrets.token_urlsafe(32)
         order = create_order(
@@ -75,6 +83,8 @@ def create_new_order(
             now,
             hash_token(token),
             payload.client_ref if payload else None,
+            user_id=user_id,
+            price=payload.price if payload else 0,
         )
         strip_twofa(session, account, order.id, now)
         record_audit(session, "api", "order.created", account_id=account.id, order_id=order.id)
