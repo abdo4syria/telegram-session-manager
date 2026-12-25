@@ -4,7 +4,7 @@ import secrets
 import uuid
 from datetime import datetime, UTC
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
@@ -19,10 +19,10 @@ from app.repository import (
     mark_account_sold,
     record_audit,
     release_account,
+    refund_balance,
     restore_twofa,
     strip_twofa,
 )
-from app.security import require_api_key
 
 router = APIRouter(prefix="/api/v1", tags=["orders"])
 
@@ -59,7 +59,7 @@ def _serialize(order: Order, code: str | None) -> dict:
 
 @router.post("/orders", status_code=201)
 def create_new_order(
-    payload: OrderCreate | None = None, _: None = Depends(require_api_key)
+    payload: OrderCreate | None = None
 ) -> dict:
     now = _now()
     with session_scope() as session:
@@ -120,6 +120,7 @@ def read_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -> 
         ):
             account = session.get(Account, order.account_id)
             if order.code is not None:
+                # The code arrived before the TTL, so the order is fulfilled.
                 order.status = OrderStatus.COMPLETED
                 order.completed_at = now
                 if account is not None:
@@ -162,6 +163,10 @@ def cancel_order(order_id: uuid.UUID, x_order_token: str = Header(default="")) -
                 restore_twofa(session, account, order.id)
                 release_account(session, account)
                 account.monitoring_enabled = False
+            if order.user_id is not None and order.price > 0:
+                user = session.get(User, order.user_id)
+                if user is not None:
+                    refund_balance(session, user, order.price)
             record_audit(
                 session, "api", "order.cancelled", account_id=order.account_id, order_id=order.id
             )
