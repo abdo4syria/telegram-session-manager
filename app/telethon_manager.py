@@ -88,11 +88,6 @@ async def remove_twofa_via_telethon(
     try:
         if not await client.is_user_authorized():
             raise SessionInvalid("الجلسة غير مصادق عليها")
-        await client(
-            UpdatePasswordSettingsRequest(
-                new_password=current_password,
-                new_settings=None,
-            )
-        )
+        await client(UpdatePasswordSettingsRequest(new_settings=None))
     finally:
         await client.disconnect()
