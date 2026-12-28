@@ -164,6 +164,16 @@ async def check_account(account_id: uuid.UUID, request: Request):
         account.monitoring_enabled = True
         account.last_error = None
         account.last_checked_at = datetime.now(UTC)
+
+        # تشغيل الحساب في مدير الجلسات ليبقى متصلاً ويستقبل أكواد التحقق من تليجرام
+        try:
+            await manager.start_account(account.id, account.slot_number, account.session_string)
+        except Exception as exc:
+            account.status = AccountStatus.ERROR
+            account.last_error = "connect_failed"
+            account.last_checked_at = datetime.now(UTC)
+            raise HTTPException(status_code=409, detail="فشل تشغيل الحساب للمراقبة") from exc
+
         record_audit(session, "admin", "account.check.monitor.enabled", account_id=account.id)
         return info
 
