@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, UTC
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
@@ -114,6 +115,17 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Telethon Session Manager", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://number-store.onrender.com",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 app.include_router(auth_router)
