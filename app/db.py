@@ -41,9 +41,25 @@ def ensure_order_columns() -> None:
         session.commit()
 
 
+def ensure_account_columns() -> None:
+    """Add columns missing from pre-existing accounts tables (no Alembic in this project)."""
+    columns = [
+        "twofa_enabled BOOLEAN DEFAULT FALSE",
+        "twofa_removed_at TIMESTAMP WITH TIME ZONE",
+        "twofa_removed_for_order UUID",
+    ]
+    with session_scope() as session:
+        for column in columns:
+            session.execute(
+                text(f"ALTER TABLE accounts ADD COLUMN IF NOT EXISTS {column}")
+            )
+        session.commit()
+
+
 def init_db() -> None:
     Base.metadata.create_all(bind=get_engine())
     ensure_order_columns()
+    ensure_account_columns()
 
 
 @contextmanager
