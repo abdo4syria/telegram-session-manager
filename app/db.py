@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
@@ -21,8 +21,21 @@ def get_sessionmaker() -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(), autoflush=False, expire_on_commit=False)
 
 
+def ensure_order_columns() -> None:
+    """Add columns missing from pre-existing orders tables (no Alembic in this project)."""
+    with session_scope() as session:
+        session.execute(
+            text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id)")
+        )
+        session.execute(
+            text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS price INTEGER DEFAULT 0")
+        )
+        session.commit()
+
+
 def init_db() -> None:
     Base.metadata.create_all(bind=get_engine())
+    ensure_order_columns()
 
 
 @contextmanager
