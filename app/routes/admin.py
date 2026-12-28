@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 
-from app.bundle import InvalidBundle, parse_bundle
+from app.bundle import AccountBundle, InvalidBundle, parse_bundle
 from app.config import get_settings
 
 from app.db import session_scope
@@ -17,6 +17,7 @@ from app.models import Account, AccountStatus, Order, Product, User
 from app.repository import record_audit, release_account, remove_twofa
 from app.security import is_admin
 from app.session_tools import InvalidSessionFile, session_file_to_string
+from app.telethon_manager import remove_twofa_via_telethon
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 templates = Jinja2Templates(directory="app/templates")
@@ -85,23 +86,37 @@ async def upload_account(
             raise HTTPException(status_code=400, detail=f"{bundle.phone}: {exc}") from exc
         prepared.append((bundle, string_session))
 
+    # إلغاء التحقق بخطوتين عن كل حساب عبر تيليثون قبل الرفع إلى قاعدة البيانات
+    cleared: list[tuple[AccountBundle, str]] = []
+    for bundle, string_session in prepared:
+        try:
+            await remove_twofa_via_telethon(
+                settings.api_id, settings.api_hash, string_session, bundle.twofa_password
+            )
+        except Exception as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"فشل إلغاء التحقق بخطوتين عن {bundle.phone}: {exc}",
+            ) from exc
+        cleared.append((bundle, string_session))
+
     created = []
     with session_scope() as session:
         used = {row for row in session.execute(select(Account.slot_number)).scalars()}
         free_slots = [n for n in range(1, settings.stock_size + 1) if n not in used]
-        if len(prepared) > len(free_slots):
+        if len(cleared) > len(free_slots):
             raise HTTPException(
                 status_code=409,
                 detail={
                     "error": "bundle_exceeds_stock",
                     "message": "ZIP contains more accounts than available stock slots",
-                    "bundle_count": len(prepared),
+                    "bundle_count": len(cleared),
                     "available_slots": len(free_slots),
                     "stock_size": settings.stock_size,
                 },
             )
 
-        for bundle, string_session in prepared:
+        for bundle, string_session in cleared:
             slot = free_slots[0]
             free_slots.pop(0)
             account = Account(
@@ -110,9 +125,9 @@ async def upload_account(
                 label=label or bundle.phone,
                 phone=bundle.phone,
                 session_string=string_session,
-                twofa_password=bundle.twofa_password or None,
+                twofa_password=None,
                 twofa_pending=None,
-                twofa_enabled=bundle.twofa_enabled,
+                twofa_enabled=False,
                 monitoring_enabled=False,
                 metadata_json=json.dumps(bundle.metadata, ensure_ascii=False),
                 status=AccountStatus.AVAILABLE,

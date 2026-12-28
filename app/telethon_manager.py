@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
+from telethon.tl.functions.account import UpdatePasswordSettingsRequest
 
 from app.code_watcher import SYSTEM_CHAT_ID, parse_system_message
 
@@ -76,3 +77,22 @@ class SessionManager:
             }
         finally:
             await client.disconnect()
+
+
+async def remove_twofa_via_telethon(
+    api_id: int, api_hash: str, session_string: str, current_password: str
+) -> None:
+    """إلغاء التحقق بخطوتين عن جلسة تليجرام باستخدام كلمة السر الحالية."""
+    client = TelegramClient(StringSession(session_string), api_id, api_hash)
+    await client.connect()
+    try:
+        if not await client.is_user_authorized():
+            raise SessionInvalid("الجلسة غير مصادق عليها")
+        await client(
+            UpdatePasswordSettingsRequest(
+                new_password=current_password,
+                new_settings=None,
+            )
+        )
+    finally:
+        await client.disconnect()
