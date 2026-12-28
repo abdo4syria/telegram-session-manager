@@ -90,7 +90,9 @@ async def upload_account(
     cleared: list[tuple[AccountBundle, str]] = []
     for bundle, string_session in prepared:
         try:
-            await remove_twofa_via_telethon(settings.api_id, settings.api_hash, string_session)
+            await remove_twofa_via_telethon(
+                settings.api_id, settings.api_hash, string_session, bundle.twofa_password
+            )
         except Exception as exc:
             raise HTTPException(
                 status_code=400,
