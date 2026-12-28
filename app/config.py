@@ -53,7 +53,7 @@ def get_settings() -> Settings:
         api_hash=_required("API_HASH"),
         admin_password=_required("ADMIN_PASSWORD"),
         session_secret=_required("SESSION_SECRET").encode("utf-8"),
-        purchase_api_key=_required("PURCHASE_API_KEY"),
+        purchase_api_key=os.environ.get("PURCHASE_API_KEY") or None,
         cookie_secure=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
         stock_size=_positive_int("STOCK_SIZE", 5),
         order_ttl_seconds=_positive_int("ORDER_TTL_SECONDS", 600),
