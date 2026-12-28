@@ -7,7 +7,7 @@ from datetime import datetime, UTC
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.bundle import AccountBundle, InvalidBundle, parse_bundle
 from app.config import get_settings
@@ -373,3 +373,18 @@ def delete_product(product_id: uuid.UUID, request: Request):
         record_audit(session, "admin", "product.deleted", details=product.name)
         session.delete(product)
     return None
+
+
+@router.post("/database/clear")
+def clear_database(request: Request):
+    """مسح جميع السجلات من كل الجداول (إجراء مدمر لا يمكن التراجع عنه)."""
+    _require_admin(request)
+    with session_scope() as session:
+        # ترتيب الحذف يراعي قيود المفاتيح الخارجية
+        session.execute(text("DELETE FROM audit_logs"))
+        session.execute(text("DELETE FROM orders"))
+        session.execute(text("DELETE FROM accounts"))
+        session.execute(text("DELETE FROM users"))
+        session.execute(text("DELETE FROM products"))
+        session.flush()
+    return {"status": "cleared"}

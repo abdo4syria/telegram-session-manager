@@ -50,6 +50,11 @@ document.querySelectorAll("button[data-action]").forEach((button) => {
       await fetch(`/admin/accounts/${id}/remove-twofa`, { method: "POST" });
       window.location.reload();
     }
+    if (action === "clear-database") {
+      if (!confirm("هل أنت متأكد من تفريغ قاعدة البيانات بالكامل؟ هذا الإجراء لا يمكن التراجع عنه وسيحذف جميع الحسابات، الطلبات، المنتجات، المستخدمين، وسجلات التدقيق.")) return;
+      await fetch("/admin/database/clear", { method: "POST" });
+      window.location.reload();
+    }
   });
 });
 
