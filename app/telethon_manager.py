@@ -80,9 +80,9 @@ class SessionManager:
 
 
 async def remove_twofa_via_telethon(
-    api_id: int, api_hash: str, session_string: str, current_password: str
+    api_id: int, api_hash: str, session_string: str
 ) -> None:
-    """إلغاء التحقق بخطوتين عن جلسة تليجرام باستخدام كلمة السر الحالية."""
+    """إلغاء التحقق بخطوتين عن جلسة تليجرام."""
     client = TelegramClient(StringSession(session_string), api_id, api_hash)
     await client.connect()
     try:
