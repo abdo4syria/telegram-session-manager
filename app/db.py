@@ -23,13 +23,21 @@ def get_sessionmaker() -> sessionmaker[Session]:
 
 def ensure_order_columns() -> None:
     """Add columns missing from pre-existing orders tables (no Alembic in this project)."""
+    columns = [
+        "user_id UUID REFERENCES users(id)",
+        "price INTEGER DEFAULT 0",
+        "twofa_password VARCHAR",
+        "code_expires_at TIMESTAMP WITH TIME ZONE",
+        "code_received_at TIMESTAMP WITH TIME ZONE",
+        "login_detected_at TIMESTAMP WITH TIME ZONE",
+        "client_ref VARCHAR(120)",
+        "completed_at TIMESTAMP WITH TIME ZONE",
+    ]
     with session_scope() as session:
-        session.execute(
-            text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id)")
-        )
-        session.execute(
-            text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS price INTEGER DEFAULT 0")
-        )
+        for column in columns:
+            session.execute(
+                text(f"ALTER TABLE orders ADD COLUMN IF NOT EXISTS {column}")
+            )
         session.commit()
 
 
